@@ -1,0 +1,35 @@
+{
+  "name": "split-plan",
+  "version": "0.1.0",
+  "description": "Split one large task into parts several people can do at once, check the split with a deterministic rule book, and assign the parts with a reproducible solver.",
+  "license": "Apache-2.0",
+  "author": "Creations of the Ill Minded",
+  "homepage": "https://github.com/CDUB562/split-plan#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/CDUB562/split-plan.git" },
+  "bugs": { "url": "https://github.com/CDUB562/split-plan/issues" },
+  "type": "module",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./schema.json": "./schema/split-plan.schema.json",
+    "./prompt.md": "./prompt/propose.md",
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": { "split-plan": "dist/cli.js" },
+  "files": ["dist", "src", "schema", "prompt", "examples", "README.md", "LICENSE"],
+  "engines": { "node": ">=20" },
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "node --test test/split-plan.test.mjs",
+    "test:dist": "npm run build && node test/run-dist.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  },
+  "keywords": ["task-splitting", "work-breakdown", "assignment", "hungarian", "fair-division", "agents"]
+}

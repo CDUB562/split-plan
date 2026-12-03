@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://creationsoftheillminded.com/schemas/split-plan-v1.json",
+  "title": "Split Plan v1",
+  "description": "One large task split into parts several people can do at once. Structure only: run checkPlan() for the rule book.",
+  "type": "object",
+  "required": ["version", "parent", "joins", "parts", "integration"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "parent": {
+      "type": "object",
+      "required": ["title", "brief", "checks"],
+      "additionalProperties": false,
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "brief": { "type": "string", "minLength": 1 },
+        "checks": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "joins": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "spec"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "kind": { "enum": ["function", "api", "schema", "event", "file"] },
+          "spec": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "parts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "brief", "checks", "covers", "owns", "uses", "provides", "after", "class", "size"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "title": { "type": "string" },
+          "brief": { "type": "string" },
+          "checks": { "type": "array", "items": { "type": "string" } },
+          "covers": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
+          "owns": { "type": "array", "items": { "type": "string" } },
+          "uses": { "type": "array", "items": { "type": "string" } },
+          "provides": { "type": "array", "items": { "type": "string" } },
+          "after": { "type": "array", "items": { "type": "string" } },
+          "class": { "type": "string", "minLength": 1 },
+          "size": { "enum": ["S", "M", "L"] },
+          "quote": { "type": "number", "minimum": 0 },
+          "hours": { "type": "number", "exclusiveMinimum": 0 }
+        }
+      }
+    },
+    "integration": {
+      "type": "object",
+      "required": ["checks"],
+      "additionalProperties": false,
+      "properties": { "checks": { "type": "array", "items": { "type": "integer", "minimum": 0 } } }
+    }
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "parent": {
+    "title": "Team billing with Stripe",
+    "brief": "Let a team owner subscribe their team to a paid plan with Stripe Checkout, keep the plan in sync from Stripe webhooks, email a receipt for every paid invoice, and show the current plan on a pricing page.",
+    "checks": [
+      "A team owner can start Stripe Checkout from the pricing page and lands back on /billing/success",
+      "A paid invoice webhook sets teams.plan and is ignored when the same event arrives twice",
+      "getPlan(teamId) returns the current plan and 'free' for a team with no subscription",
+      "Every paid invoice sends exactly one receipt email",
+      "The end-to-end billing test passes in CI against Stripe test mode"
+    ]
+  },
+  "joins": [
+    { "id": "billing-schema", "kind": "schema", "spec": "Migration adding teams.plan text not null default 'free', teams.stripe_customer text, and table stripe_events(id text primary key, received_at timestamptz)." },
+    { "id": "get-plan", "kind": "function", "spec": "src/lib/billing/plan.ts: export async function getPlan(teamId: string): Promise<'free' | 'pro' | 'scale'>" },
+    { "id": "checkout-api", "kind": "api", "spec": "POST /api/billing/checkout with body { teamId: string, plan: 'pro' | 'scale' } returns 200 { url: string } or 403 when the caller doesn't own the team." },
+    { "id": "invoice-paid", "kind": "event", "spec": "Internal event invoice.paid { teamId: string, invoiceId: string, amountCents: number, email: string }, emitted once per Stripe invoice id through src/lib/events.ts emit()." }
+  ],
+  "parts": [
+    {
+      "id": "webhook",
+      "title": "Stripe webhook handler",
+      "brief": "Write the Stripe webhook route. Verify the signature, record each event id in stripe_events and skip ids already seen, set teams.plan from subscription events, and emit invoice.paid for paid invoices.",
+      "checks": ["Replaying the same invoice.paid fixture twice writes one stripe_events row", "npm test -- webhook passes with the signature-failure case returning 400"],
+      "covers": [1],
+      "owns": ["src/app/api/stripe/webhook/**"],
+      "uses": ["billing-schema"],
+      "provides": ["invoice-paid"],
+      "after": [],
+      "class": "feature",
+      "size": "M",
+      "quote": 18
+    },
+    {
+      "id": "checkout",
+      "title": "Checkout API route",
+      "brief": "Write POST /api/billing/checkout. Confirm the caller owns the team, create or reuse the Stripe customer stored on the team, and return a Checkout session URL that returns to /billing/success.",
+      "checks": ["A non-owner gets 403 from POST /api/billing/checkout", "npm test -- checkout passes with a Stripe test-mode session URL returned"],
+      "covers": [0],
+      "owns": ["src/app/api/billing/checkout/**"],
+      "uses": ["billing-schema"],
+      "provides": ["checkout-api"],
+      "after": [],
+      "class": "feature",
+      "size": "M",
+      "quote": 14
+    },
+    {
+      "id": "plan-lookup",
+      "title": "getPlan function",
+      "brief": "Implement getPlan(teamId) in src/lib/billing/plan.ts. Read teams.plan, return 'free' when the team has no subscription, and cache the answer for 60 seconds per team.",
+      "checks": ["Unit tests cover a free team, a pro team and an unknown team id", "npm test -- plan passes"],
+      "covers": [2],
+      "owns": ["src/lib/billing/plan.ts", "src/lib/billing/plan.test.ts"],
+      "uses": ["billing-schema"],
+      "provides": ["get-plan"],
+      "after": [],
+      "class": "feature",
+      "size": "S",
+      "quote": 8
+    },
+    {
+      "id": "pricing-page",
+      "title": "Pricing page",
+      "brief": "Build the /pricing page with the three plans, the team's current plan highlighted via getPlan, and an Upgrade button that calls POST /api/billing/checkout and redirects to the returned URL. Add /billing/success.",
+      "checks": ["Clicking Upgrade on /pricing redirects to the URL returned by the checkout API", "The current plan shows as selected for a pro team in the Playwright screenshot"],
+      "covers": [0],
+      "owns": ["src/app/pricing/**", "src/app/billing/success/**"],
+      "uses": ["checkout-api", "get-plan"],
+      "provides": [],
+      "after": [],
+      "class": "frontend",
+      "size": "M",
+      "quote": 16
+    },
+    {
+      "id": "receipts",
+      "title": "Receipt emails",
+      "brief": "Subscribe to invoice.paid and send a receipt email with the amount and invoice id through the existing mailer. Keep a sent-receipts record so a repeated event never sends a second email.",
+      "checks": ["Emitting the same invoice.paid twice sends one email in the mailer test double", "npm test -- receipts passes"],
+      "covers": [3],
+      "owns": ["src/lib/email/receipt*.ts"],
+      "uses": ["invoice-paid"],
+      "provides": [],
+      "after": [],
+      "class": "feature",
+      "size": "S",
+      "quote": 10
+    },
+    {
+      "id": "e2e",
+      "title": "End-to-end billing test",
+      "brief": "Write a Playwright test that signs in as a team owner, upgrades from /pricing in Stripe test mode, replays the webhook with the Stripe CLI and checks the plan and the receipt. Wire it into the CI workflow.",
+      "checks": ["The billing Playwright test passes locally against Stripe test mode", "The CI workflow runs the billing test on every pull request"],
+      "covers": [4],
+      "owns": ["tests/billing/**", ".github/workflows/billing.yml"],
+      "uses": ["checkout-api", "invoice-paid"],
+      "provides": [],
+      "after": [],
+      "class": "test",
+      "size": "M",
+      "quote": 12
+    }
+  ],
+  "integration": { "checks": [0, 4] }
+}

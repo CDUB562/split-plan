@@ -1,0 +1,26 @@
+{
+  "members": [
+    { "id": "ana", "maxQuote": null, "fit": { "feature": 0.9 } },
+    { "id": "ben", "maxQuote": 25, "fit": { "frontend": 0.8 } },
+    { "id": "cy", "maxQuote": null },
+    { "id": "dee", "maxQuote": 25, "fit": { "test": 0.7 } },
+    { "id": "eli", "maxQuote": 25 },
+    { "id": "fay", "maxQuote": 100, "fit": { "feature": 0.5 } },
+    { "id": "gus", "maxQuote": 25 }
+  ],
+  "prefs": [
+    { "member": "ana", "part": "webhook", "rank": 1 },
+    { "member": "ana", "part": "checkout", "rank": 2 },
+    { "member": "ben", "part": "pricing-page", "rank": 1 },
+    { "member": "cy", "part": "webhook", "rank": 1 },
+    { "member": "cy", "part": "plan-lookup", "rank": 2 },
+    { "member": "cy", "part": "receipts", "rank": 3 },
+    { "member": "dee", "part": "e2e", "rank": 1 },
+    { "member": "dee", "part": "pricing-page", "rank": 2 },
+    { "member": "eli", "part": "receipts", "rank": 1 },
+    { "member": "fay", "part": "checkout", "rank": 1 },
+    { "member": "fay", "part": "webhook", "rank": 2 },
+    { "member": "gus", "part": "plan-lookup", "rank": 1 },
+    { "member": "gus", "part": "receipts", "rank": 2 }
+  ]
+}
